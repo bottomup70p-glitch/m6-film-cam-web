@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M6 Film Cam</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="M6 Film Cam">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0d0c0b">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#0d0c0b;--fg:#ece6da;--mut:#8a8478;--ac:#d9b36a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;height:100dvh;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans Thai",sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+header{padding:10px 16px;font-size:13px;letter-spacing:.2em;color:var(--mut);text-align:center}
+#stage{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex:0 0 46vh;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}
+#view{max-width:100%;max-height:100%}
+#msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--mut);font-size:14px;line-height:1.6}
+.panel{flex:1;min-height:0;overflow-y:auto;padding:10px 14px 14px}body.min #stage{flex:1}body.min header{display:none}body.min .panel{flex:0 0 auto;overflow:visible}body.min .panel>*:not(.row){display:none}.row:has(#shot){position:sticky;bottom:0;background:var(--bg);padding:6px 0;z-index:2}
+.looks{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.looks button{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #3a352d;background:#1a1816;color:var(--fg);font-size:13px}
+.looks button.on{border-color:var(--ac);color:var(--ac)}
+.sl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-bottom:6px;min-height:40px}
+.sl input{flex:1;accent-color:var(--ac)}.sl input[type=range]{height:44px;margin:0}
+.sl span{width:60px}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.ib{width:56px;height:56px;line-height:1.15;border-radius:50%;border:1px solid #3a352d;background:#1a1816;color:var(--fg);font-size:11px}
+#shot{width:76px;height:76px;color:#16120d;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:4px solid var(--fg);background:var(--ac);box-shadow:inset 0 0 0 4px var(--bg)}
+.tabs{display:flex;gap:8px;margin-bottom:8px}.tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1px solid #3a352d;background:#1a1816;color:var(--fg);font-size:12px}.tabs button.on{border-color:var(--ac);color:var(--ac)}.tabs small{color:var(--mut);font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}#groups{display:none}#groups.show{display:flex}#groups button{min-height:44px;padding:0 16px;font-size:13px;border-radius:999px}
+#looks,#lenses,#lights,#frames{display:none}#looks.show,#lenses.show,#lights.show,#frames.show{display:flex}
+details{margin-bottom:6px}summary{font-size:13px;color:var(--ac);padding:12px 0}#adjs{padding-top:4px}.rs{font-size:12px;color:var(--mut);background:none;border:1px solid #3a352d;border-radius:8px;padding:0 14px;min-height:44px;margin:2px 0 6px}
+#ov{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:5;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#ov img{flex:1;min-height:0;object-fit:contain;width:100%}
+#ov .bar{display:flex;gap:10px;padding:12px;justify-content:center}
+#ov button{padding:12px 20px;border-radius:12px;border:1px solid #3a352d;background:#1a1816;color:var(--fg);font-size:15px}
+#ov button.p{background:var(--ac);color:#111;border-color:var(--ac)}
+#ov p{text-align:center;color:var(--mut);font-size:12px;margin:0 0 6px}
+#busy{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);color:var(--fg);font-size:16px;letter-spacing:.05em}
+#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#1a1816;border:1px solid var(--ac);color:var(--ac);padding:10px 18px;border-radius:999px;font-size:14px;z-index:10;display:none;max-width:90vw;text-align:center}
+#sheet{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.55);display:none;align-items:flex-end}
+#sheet .box{width:100%;background:#1a1816;border-radius:18px 18px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+#sheet h3{margin:0 0 10px;font-size:13px;color:var(--mut);letter-spacing:.1em;text-align:center;font-weight:500}
+#sheet button{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:12px;border:1px solid #3a352d;background:#221f1b;color:var(--fg);font-size:15px}
+#sheet button.on{border-color:var(--ac)}
+#sheet button span{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#sheet #sc{text-align:center;background:none;color:var(--mut);margin:4px 0 0}
+#shot svg{width:32px;height:32px;stroke:#16120d;fill:none;stroke-width:1.8}
+#cmp{position:absolute;top:8px;right:8px;z-index:3;padding:6px 12px;border-radius:999px;background:rgba(13,12,11,.7);color:var(--mut);font-size:12px;pointer-events:none}
+#hd{display:block;width:100%;min-height:44px;border:0;border-top:1px solid #26221d;border-bottom:1px solid #26221d;background:#14110e;color:var(--mut);font-size:13px}
+body.empty #hd,body.empty #cmp{display:none}
+body.empty #stage{flex:1}
+body.empty .panel{flex:0 0 auto;overflow:visible}
+body.empty .panel>*:not(.row){display:none}
+</style></head><body class="empty">
+<header><svg viewBox="0 0 24 24" width="20" height="20" style="vertical-align:middle;margin-right:8px;fill:none;stroke:currentColor;stroke-width:1.5"><rect x="2" y="7" width="20" height="12" rx="1.5"/><circle cx="12" cy="13" r="3.6"/><path d="M5 7V5h4v2M15 7V5h4v2"/><circle cx="19" cy="10" r=".9" fill="#d33" stroke="none"/></svg>M6 FILM CAM</header>
+<div id="stage"><canvas id="view"></canvas><div id="msg"></div><div id="cmp">Hold photo to compare</div></div>
+<button id="hd">Hide menu</button>
+<div class="panel">
+ <div class="tabs" id="tabs">
+  <button data-t="looks"><svg viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="13" rx="1.5"/><rect x="9" y="5" width="6" height="3"/><path d="M12 3v2M18 15h3v3h-3M9 12v6"/></svg>Film<small id="t-looks"></small></button>
+  <button data-t="lenses"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M12 8.5l3 1.7v3.6l-3 1.7-3-1.7v-3.6z"/></svg>Lens<small id="t-lenses"></small></button>
+  <button data-t="lights"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Light<small id="t-lights"></small></button>
+  <button data-t="frames"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1"/><rect x="7" y="7" width="10" height="10"/></svg>Frame<small id="t-frames"></small></button>
+ </div>
+ <div class="looks" id="groups"></div>
+ <div class="looks" id="looks"></div>
+ <div class="looks" id="lenses"></div>
+ <div class="looks" id="lights"></div>
+ <div class="looks" id="frames"></div>
+ <details id="adj"><summary>Color tuning / My presets</summary><div class="sl"><input type="text" id="pn" placeholder="Preset name" maxlength="20" style="flex:1;padding:8px;border-radius:8px;border:1px solid #3a352d;background:#1a1816;color:var(--fg)"><button class="rs" id="ps" style="margin:0">Save</button></div><div class="looks" id="pl"></div><div id="adjs"></div></details>
+ <div class="sl"><span>Grain</span><input type="range" id="gr" min="0" max="200" value="100"></div>
+ <div class="sl"><span>Vignette</span><input type="range" id="vg" min="0" max="200" value="100"></div>
+ <div class="row">
+  <button class="ib" id="up">Gallery</button>
+  <button id="shot" aria-label="Take photo"></button>
+  
+  <button class="ib" id="flip" style="visibility:hidden">New<br>photo</button>
+ </div>
+</div>
+<input type="file" id="f1" accept="image/*" hidden>
+<input type="file" id="f2" accept="image/*" capture="environment" hidden>
+<div id="sheet"><div class="box"><h3>SAVE AS</h3><div id="opts"></div><button id="sc">Cancel</button></div></div>
+<div id="busy">Saving…</div><div id="toast"></div>
+<div id="ov"><img id="out" alt=""><p>Tap Share / Save, then choose Save Image</p><div class="bar"><button id="cl">Close</button><button class="p" id="sh">Share / Save</button></div></div>
+<script>
+const LOOKS={
+ none:{n:'No film',raw:1,sat:1,con:1,lift:0,sh:[0,0,0],hi:[0,0,0],mono:0,grain:0,vig:0},
+ m6:{n:'M6 Color',sat:.88,con:1.12,lift:8,sh:[-4,3,7],hi:[7,3,-6],mono:0,grain:.5,vig:.35},
+ psoft:{n:'Portrait Soft',sat:.94,con:.94,lift:14,sh:[0,2,3],hi:[8,4,-2],mono:0,grain:.35,vig:.22},
+ pwarm:{n:'Portrait Warm',sat:1,con:1,lift:10,sh:[3,0,-2],hi:[10,5,-6],mono:0,grain:.4,vig:.28},
+ pmatte:{n:'Portrait Matte',sat:.88,con:.9,lift:22,sh:[2,3,5],hi:[6,3,-3],mono:0,grain:.45,vig:.25},
+ gold:{n:'Warm Gold',sat:1.05,con:1.08,lift:6,sh:[3,0,-5],hi:[11,5,-11],mono:0,grain:.6,vig:.3},
+ trix:{n:'B&W Tri-X',sat:0,con:1.3,lift:10,sh:[0,0,0],hi:[0,0,0],mono:1,grain:1,vig:.45},
+ portra:{n:'Portra 400',sat:.92,con:1,lift:12,sh:[0,2,2],hi:[8,4,-3],mono:0,grain:.4,vig:.25},
+ ektar:{n:'Ektar 100',sat:1.3,con:1.2,lift:4,sh:[0,0,3],hi:[5,0,-5],mono:0,grain:.25,vig:.3},
+ superia:{n:'Superia 400',sat:1.05,con:1.1,lift:7,sh:[-5,7,2],hi:[0,6,-3],mono:0,grain:.7,vig:.35},
+ cine:{n:'CineStill 800T',sat:.95,con:1.1,lift:9,sh:[-8,2,12],hi:[8,0,-4],mono:0,grain:.8,vig:.35,hal:1},
+ hp5:{n:'Ilford HP5+ 400',sat:0,con:1.08,lift:12,sh:[0,0,0],hi:[0,0,0],mono:1,grain:.7,vig:.3},
+ fp4:{n:'Ilford FP4+ 125',sat:0,con:1.05,lift:10,sh:[0,0,0],hi:[0,0,0],mono:1,grain:.4,vig:.3},
+ panf:{n:'Ilford Pan F 50',sat:0,con:1.18,lift:6,sh:[0,0,0],hi:[0,0,0],mono:1,grain:.2,vig:.3},
+ delta100:{n:'Ilford Delta 100',sat:0,con:1.12,lift:8,sh:[0,0,0],hi:[0,0,0],mono:1,grain:.25,vig:.3},
+ delta400:{n:'Ilford Delta 400',sat:0,con:1.12,lift:9,sh:[0,0,0],hi:[0,0,0],mono:1,grain:.55,vig:.3},
+ delta3200:{n:'Ilford Delta 3200',sat:0,con:.95,lift:18,sh:[0,0,0],hi:[0,0,0],mono:1,grain:1.3,vig:.4},
+ xp2:{n:'Ilford XP2 Super',sat:0,con:1,lift:12,sh:[-1,0,2],hi:[3,1,-3],mono:1,grain:.35,vig:.3},
+ pro400h:{n:'Fuji Pro 400H',sat:.85,con:.95,lift:14,sh:[-4,4,5],hi:[4,3,0],mono:0,grain:.4,vig:.2},
+ ultramax:{n:'Kodak Ultramax 400',sat:1.1,con:1.1,lift:6,sh:[2,0,-4],hi:[9,4,-8],mono:0,grain:.6,vig:.3},
+ velvia:{n:'Fuji Velvia 50',sat:1.45,con:1.25,lift:2,sh:[0,0,2],hi:[3,0,-3],mono:0,grain:.15,vig:.25},
+ ektachrome:{n:'Kodak Ektachrome E100',sat:1.15,con:1.12,lift:4,sh:[-3,0,6],hi:[-2,0,3],mono:0,grain:.2,vig:.2},
+ lomo800:{n:'Lomo 800',sat:1.25,con:1.3,lift:5,sh:[-6,2,8],hi:[8,0,-6],mono:0,grain:.9,vig:.6}
+};
+const LIGHTS={
+ none:{n:'Neutral light',con:1,sat:1,ex:0,w:[0,0,0]},
+ sun:{n:'Sunny',con:1.1,sat:1.1,ex:0,w:[6,2,-6]},
+ cloud:{n:'Overcast/shade',con:1.12,sat:1.05,ex:.02,w:[-2,0,4]},
+ indoor:{n:'Tungsten indoor',con:1,sat:1.05,ex:.03,w:[14,4,-14]},
+ neon:{n:'Neon',con:1.05,sat:1.1,ex:0,w:[-6,10,2]}
+};
+const LENSES={
+ none:{n:'No lens',con:1,sat:1,vig:0,glow:0,w:[0,0,0]},
+ sc35:{n:'Summicron 35 ASPH',con:1.1,sat:1.05,vig:0,glow:0,w:[0,0,0]},
+ sl35:{n:'Summilux 35 (pre-ASPH)',con:.96,sat:.97,vig:.1,glow:.18,w:[3,1,-2]},
+ sc50:{n:'Summicron 50',con:1.05,sat:1,vig:.08,glow:0,w:[0,0,0]},
+ sx50:{n:'Summilux 50',con:.98,sat:1,vig:.12,glow:.2,w:[2,1,-1]},
+ noct:{n:'Noctilux 50 f/1',con:.92,sat:.95,vig:.3,glow:.4,w:[3,2,-2]},
+ elmar:{n:'Elmar 50 (vintage)',con:.85,sat:.9,vig:.15,glow:.3,w:[6,3,-5]}
+};
+let sc=null;
+function halve(src,sw,sh,nw,nh){
+ const t=document.createElement('canvas');t.width=nw;t.height=nh;
+ const x=t.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';x.drawImage(src,0,0,sw,sh,0,0,nw,nh);return t;
+}
+function smallOf(ctx,w,h,tw){
+ const th=Math.max(1,Math.round(tw*h/w));
+ let cur=ctx.canvas,cw=w,ch=h;
+ while(cw/2>=tw*1.2){const nw=Math.round(cw/2),nh=Math.round(ch/2);cur=halve(cur,cw,ch,nw,nh);cw=nw;ch=nh}
+ if(!sc||sc.width!==tw||sc.height!==th){sc=document.createElement('canvas');sc.width=tw;sc.height=th}
+ const x=sc.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='low';
+ x.clearRect(0,0,tw,th);x.drawImage(cur,0,0,cw,ch,0,0,tw,th);return [x,th];
+}
+function drawSoft(ctx,src,sw,sh,w,h){
+ let cur=src,cw=sw,ch=sh;
+ while(w/cw>2.2){const nw=Math.round(cw*2),nh=Math.round(ch*2);cur=halve(cur,cw,ch,nw,nh);cw=nw;ch=nh}
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';ctx.drawImage(cur,0,0,cw,ch,0,0,w,h);
+}
+function bloom(ctx,w,h,a){
+ const [x,th]=smallOf(ctx,w,h,96);
+ ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=a*.6;drawSoft(ctx,sc,96,th,w,h);ctx.restore();
+}
+function hal(ctx,w,h){
+ const [x,th]=smallOf(ctx,w,h,128);
+ const im=x.getImageData(0,0,128,th),d=im.data;
+ for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2],a=Math.max(0,(l-190)/65);d[i]=255*a;d[i+1]=70*a;d[i+2]=30*a}
+ x.putImageData(im,0,0);
+ ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.75;drawSoft(ctx,sc,128,th,w,h);ctx.restore();
+}
+const K='#0b0b0b';
+const FRAMES={none:{n:'No frame',p:0},thin:{n:'White thin',p:.025},std:{n:'White',p:.05},thick:{n:'White thick',p:.09},bthin:{n:'Black thin',p:.025,c:K},bstd:{n:'Black',p:.05,c:K},bthick:{n:'Black thick',p:.09,c:K},sq:{n:'Square white',p:.05,sq:1},bsq:{n:'Square black',p:.05,sq:1,c:K},pol:{n:'Polaroid',p:.055,b:.22}};
+const pc=document.createElement('canvas'),pcx=pc.getContext('2d',{willReadFrequently:true});
+function fdim(w,h){
+ const F=FRAMES[frame];let W=w,H=h,ox=0,oy=0;
+ if(F.sq){const m=Math.max(w,h),p=Math.round(m*F.p);W=H=m+2*p;ox=Math.round((W-w)/2);oy=Math.round((H-h)/2)}
+ else if(F.p){const p=Math.round(w*F.p),b=F.b?Math.round(w*F.b):p;W=w+2*p;H=h+p+b;ox=p;oy=p}
+ return {W,H,ox,oy};
+}
+function frameize(src,dst){
+ const w=src.width,h=src.height,F=FRAMES[frame];const {W,H,ox,oy}=fdim(w,h);
+ if(dst.width!==W||dst.height!==H){dst.width=W;dst.height=H}
+ const x=dst.getContext('2d');
+ if(F.p){x.fillStyle=F.c||'#fbfaf6';x.fillRect(0,0,W,H)}
+ x.drawImage(src,ox,oy);
+}
+let live=false,still=null,frame='none',look='m6',light='none',lens='none',grM=1,vgM=1,facing='environment',stream=null,blob=null;
+const $=id=>document.getElementById(id);
+const view=$('view'),vctx=view.getContext('2d',{willReadFrequently:true}),vid=document.createElement('video');
+vid.playsInline=true;vid.muted=true;
+const lk=$('looks'),gp=$('groups');
+const GROUPS=[['off','Off',['none']],['portrait','Portrait',['psoft','pwarm','pmatte','portra','pro400h']],['color','Color',['m6','gold','ultramax','superia']],['vivid','Vivid',['ektar','velvia','ektachrome']],['cine','Cine / Lo-fi',['cine','lomo800']],['bw','B&W',['trix','hp5','fp4','panf','delta100','delta400','delta3200','xp2']]];
+const GOF={};GROUPS.forEach(([g,n,ks])=>ks.forEach(k=>{GOF[k]=g}));
+for(const k in LOOKS)if(!GOF[k]){GOF[k]='color';GROUPS[2][2].push(k)}
+function showGroup(g){
+ [...lk.children].forEach(b=>{b.style.display=b.dataset.g===g?'':'none'});
+ [...gp.children].forEach(c=>c.classList.toggle('on',c.dataset.g===g));
+}
+GROUPS.forEach(([g,n])=>{const c=document.createElement('button');c.textContent=n;c.dataset.g=g;c.onclick=()=>showGroup(g);gp.appendChild(c)});
+GROUPS.forEach(([g,n,ks])=>ks.forEach(k=>{
+ const b=document.createElement('button');b.textContent=LOOKS[k].n;b.dataset.g=g;
+ b.onclick=()=>{look=k;[...lk.children].forEach(c=>c.classList.toggle('on',c===b));showGroup(g)};
+ if(k===look)b.classList.add('on');lk.appendChild(b);
+}));
+showGroup(GOF[look]);
+const ln=$('lenses');
+for(const k in LENSES){const b=document.createElement('button');b.textContent=LENSES[k].n;b.onclick=()=>{lens=k;[...ln.children].forEach(c=>c.classList.toggle('on',c===b))};if(k===lens)b.classList.add('on');ln.appendChild(b)}
+const ld=$('lights');
+for(const k in LIGHTS){const b=document.createElement('button');b.textContent=LIGHTS[k].n;b.onclick=()=>{light=k;[...ld.children].forEach(c=>c.classList.toggle('on',c===b))};if(k===light)b.classList.add('on');ld.appendChild(b)}
+const adj={ex:0,con:1,sat:1,w:[0,0,0],s:[0,0,0],h:[0,0,0]},av={temp:0,tint:0,sh:0,hi:0};
+const SL=[['Exposure','ex',-20,20,0],['Contrast','con',60,140,100],['Saturation','sat',0,200,100],['Cool / Warm','temp',-20,20,0],['Magenta / Green','tint',-20,20,0],['Shadows Orange / Teal','sh',-20,20,0],['Highlights Cool / Warm','hi',-20,20,0]];
+function upd(k,v){
+ if(k==='ex')adj.ex=v/100;else if(k==='con')adj.con=v/100;else if(k==='sat')adj.sat=v/100;else av[k]=v;
+ adj.w=[av.temp-av.tint/2,av.tint,-av.temp-av.tint/2];adj.s=[-av.sh,0,av.sh];adj.h=[av.hi,av.hi*.4,-av.hi];
+}
+const as=$('adjs');
+for(const [n,k,mn,mx,df] of SL){
+ const r=document.createElement('div');r.className='sl';
+ r.innerHTML='<span style="width:130px">'+n+'</span><input type="range" min="'+mn+'" max="'+mx+'" value="'+df+'" data-k="'+k+'" data-d="'+df+'">';
+ r.querySelector('input').oninput=e=>upd(k,+e.target.value);as.appendChild(r);
+}
+const rb=document.createElement('button');rb.className='rs';rb.textContent='Reset colors';
+rb.onclick=()=>{as.querySelectorAll('input').forEach(i=>{i.value=i.dataset.d;upd(i.dataset.k,+i.dataset.d)})};as.appendChild(rb);
+let PR=[];
+try{PR=JSON.parse(localStorage.getItem('fcp')||'[]')}catch(_){}
+function persist(){try{localStorage.setItem('fcp',JSON.stringify(PR));return true}catch(_){return false}}
+function clickBtn(box,name){[...box.children].forEach(b=>{if(b.textContent===name)b.click()})}
+function applyP(p){
+ if(LOOKS[p.look])clickBtn(lk,LOOKS[p.look].n);
+ if(LIGHTS[p.light])clickBtn(ld,LIGHTS[p.light].n);
+ clickBtn(ln,LENSES[p.lens||'none'].n);
+ clickBtn(fr,FRAMES[p.frame||'none'].n);
+ $('gr').value=p.gr*100;grM=p.gr;$('vg').value=p.vg*100;vgM=p.vg;
+ as.querySelectorAll('input').forEach(i=>{const v=p.ad[i.dataset.k];if(v!==undefined){i.value=v;upd(i.dataset.k,+v)}});
+}
+function renderPR(){
+ const pl=$('pl');pl.innerHTML='';
+ PR.forEach((p,i)=>{
+  const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>applyP(p);
+  const x=document.createElement('button');x.textContent='×';x.style.padding='9px 8px';x.onclick=()=>{PR.splice(i,1);persist();renderPR()};
+  pl.appendChild(b);pl.appendChild(x);
+ });
+}
+$('ps').onclick=()=>{
+ const name=$('pn').value.trim()||('Preset '+(PR.length+1));
+ const ad={};as.querySelectorAll('input').forEach(i=>{ad[i.dataset.k]=+i.value});
+ PR.push({name,look,light,lens,frame,gr:grM,vg:vgM,ad});if(PR.length>20)PR.shift();
+ if(!persist())$('pn').placeholder='Saving is not available in this browser';
+ else $('pn').value='';
+ renderPR();
+};
+renderPR();
+$('gr').oninput=e=>grM=e.target.value/100;
+$('vg').oninput=e=>vgM=e.target.value/100;
+
+let gN=null,vm=null,vmK='',NOFF=12345;
+function noiseTab(){if(!gN){gN=new Float32Array(1048576);for(let i=0;i<1048576;i++)gN[i]=Math.random()-.5}return gN}
+function process(ctx,w,h,fast){
+ const L=LOOKS[look],Q=LIGHTS[light],N=LENSES[lens],S=L.sat*Q.sat*adj.sat*N.sat,mono=L.mono;
+ const img=ctx.getImageData(0,0,w,h),d=img.data;
+ const g=L.grain*grM*28,v=(L.vig+N.vig)*vgM,lf=L.lift/255,C=L.con*Q.con*N.con*adj.con,E=Q.ex+adj.ex;
+ const A=[0,0,0],B=[0,0,0],hs=L.raw?1:.7;
+ for(let c=0;c<3;c++){A[c]=(L.sh[c]+Q.w[c]+N.w[c]+adj.w[c]+adj.s[c])/255;B[c]=(L.hi[c]-L.sh[c]+adj.h[c]-adj.s[c])/255}
+ const A0=A[0],A1=A[1],A2=A[2],B0=B[0],B1=B[1],B2=B[2],k=1/255;
+ const key=w+'x'+h+'x'+v;
+ if(vmK!==key){vm=new Float32Array(w*h);const cx=w/2,cy=h/2,m2=cx*cx+cy*cy;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x-cx,dy=y-cy;vm[y*w+x]=1-v*((dx*dx+dy*dy)/m2)}vmK=key}
+ const nt=fast?noiseTab():null;let ni=fast?NOFF:0;
+ for(let p=0,i=0,n=w*h;p<n;p++,i+=4){
+  let r=d[i],gg=d[i+1],b=d[i+2];
+  const l=.299*r+.587*gg+.114*b;
+  if(mono){r=gg=b=l}else{r=l+(r-l)*S;gg=l+(gg-l)*S;b=l+(b-l)*S}
+  const lw=l*k;
+  let t=(r*k-.5)*C+.5+E;if(t>.8)t=.8+(t-.8)*hs;r=(lf+t*(1-lf)+A0+B0*lw)*255;
+  t=(gg*k-.5)*C+.5+E;if(t>.8)t=.8+(t-.8)*hs;gg=(lf+t*(1-lf)+A1+B1*lw)*255;
+  t=(b*k-.5)*C+.5+E;if(t>.8)t=.8+(t-.8)*hs;b=(lf+t*(1-lf)+A2+B2*lw)*255;
+  const rn=fast?nt[(ni=(ni+1)&1048575)]:Math.random()-.5;
+  const nz=rn*g*(1-Math.abs(lw-.5)*1.2),vv=vm[p];
+  r=(r+nz)*vv;gg=(gg+nz)*vv;b=(b+nz)*vv;
+  d[i]=r<0?0:r>255?255:r;d[i+1]=gg<0?0:gg>255?255:gg;d[i+2]=b<0?0:b>255?255:b;
+ }
+ ctx.putImageData(img,0,0);
+ if(L.hal)hal(ctx,w,h);
+ if(N.glow)bloom(ctx,w,h,N.glow);
+}
+
+let lastSig='',stillId=0,showOrig=false,fromCam=false;
+function loop(){
+ if(still){
+  const sig=[stillId,showOrig,look,light,lens,frame,grM,vgM,adj.ex,adj.con,adj.sat,adj.w,adj.s,adj.h].join('|');
+  if(sig!==lastSig){
+   lastSig=sig;
+   const w=720,h=Math.round(w*still.height/still.width);
+   if(pc.width!==w||pc.height!==h){pc.width=w;pc.height=h}
+   pcx.drawImage(still,0,0,w,h);if(!showOrig)process(pcx,w,h,true);frameize(pc,view);
+  }
+ }
+ setTimeout(loop,60);
+}
+function fit(src,sw,sh,edge){
+ let s=Math.min(1,(edge||2400)/Math.max(sw,sh)),w=Math.round(sw*s),h=Math.round(sh*s);
+ const fd=fdim(w,h);if(fd.W*fd.H>15e6){s*=Math.sqrt(15e6/(fd.W*fd.H));w=Math.round(sw*s);h=Math.round(sh*s)}
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w,h);process(x,w,h,true);const o=document.createElement('canvas');frameize(c,o);return o;
+}
+function show(c,q){
+ c.toBlob(b=>{blob=b;$('out').src=URL.createObjectURL(b);$('ov').style.display='flex'},'image/jpeg',q||.92);
+}
+async function bmp(b){try{return await createImageBitmap(b,{imageOrientation:'from-image'})}catch(_){return await createImageBitmap(b)}}
+function plugin(n){const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?((C.Plugins&&C.Plugins[n])||(C.registerPlugin&&C.registerPlugin(n))):null}
+let busy=false,shareSeen=false;
+async function takePhoto(){
+ if(busy)return;
+ const Cam=plugin('Camera');
+ if(!Cam||!Cam.takePhoto){$('f2').click();return}
+ busy=true;
+ try{
+  const r=await Cam.takePhoto({quality:100,correctOrientation:true,saveToGallery:false,editable:'no'});
+  const res=await fetch(r.webPath);
+  const bm=await createImageBitmap(await res.blob(),{imageOrientation:'from-image'});
+  loadStill(bm,'camera');
+ }catch(e){const m=String(e&&e.message||e);if(!/cancel/i.test(m))alert('Camera error: '+m)}
+ busy=false;
+}
+$('shot').onclick=()=>{if(still)openSheet();else takePhoto()};
+function confirmDiscard(){return !(still&&fromCam)||confirm('Discard this photo? It has not been saved.')}
+$('flip').onclick=()=>{if(confirmDiscard())takePhoto()};
+$('hd').onclick=e=>{e.stopPropagation();const m=document.body.classList.toggle('min');$('hd').textContent=m?'Show menu':'Hide menu'};
+$('up').onclick=()=>{if(confirmDiscard())$('f1').click()};
+async function onFile(e){
+ const f=e.target.files[0];if(!f)return;
+ try{const bm=await bmp(f);loadStill(bm)}catch(_){alert('Could not open this image')}
+ e.target.value='';
+}
+$('f1').onchange=onFile;$('f2').onchange=onFile;
+$('cl').onclick=()=>{$('ov').style.display='none'};
+async function saveToAlbum(b){
+ const M=plugin('Media');
+ const url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+ const NAME='M6 Film Cam';
+ let al=((await M.getAlbums()).albums||[]).find(x=>x.name===NAME);
+ if(!al){try{await M.createAlbum({name:NAME})}catch(_){}
+  al=((await M.getAlbums()).albums||[]).find(x=>x.name===NAME)}
+ let aid=al?al.identifier:null;
+ if(!aid){const ap=await M.getAlbumsPath();aid=ap.path+'/'+NAME}
+ await M.savePhoto({path:url,albumIdentifier:aid,fileName:'film-'+Date.now()});
+}
+let tt=null;
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>{t.style.display='none'},2400)}
+function goHome(){still=null;fromCam=false;lastSig='';view.width=1;view.height=1;document.body.classList.remove('min');$('hd').textContent='Hide menu';syncUI();showMsg()}
+let saving=false;
+const SAVEOPTS=[['orig','Original · full resolution',9000,.95],['4k','4K · 3840 px',3840,.9],['2k','2K · 2048 px',2048,.85],['hd','HD · 1080 px',1080,.8]];
+let lastOpt='orig';try{lastOpt=localStorage.getItem('fcsave')||'orig'}catch(_){}
+function closeSheet(){$('sheet').style.display='none'}
+function openSheet(){
+ if(!still){toast('Take or open a photo first');return}
+ const o=$('opts');o.innerHTML='';
+ SAVEOPTS.forEach(([k,n,edge,q])=>{
+  const m=Math.max(still.width,still.height),sc=Math.min(1,edge/m),w=Math.round(still.width*sc),h=Math.round(still.height*sc);
+  const b=document.createElement('button');if(k===lastOpt)b.className='on';
+  b.innerHTML='<b>'+n+'</b><span>'+w+' × '+h+' px · JPEG '+Math.round(q*100)+'%</span>';
+  b.onclick=()=>{lastOpt=k;try{localStorage.setItem('fcsave',k)}catch(_){}closeSheet();saveCurrent(edge,q)};
+  o.appendChild(b);
+ });
+ $('sheet').style.display='flex';
+}
+$('sc').onclick=closeSheet;
+async function saveCurrent(edge,q){
+ if(!still){toast('Take or open a photo first');return}
+ if(saving)return;
+ if(!plugin('Media')){show(fit(still,still.width,still.height,edge),q);return}
+ saving=true;$('busy').style.display='flex';
+ await new Promise(r=>setTimeout(r,50));
+ try{
+  const c=fit(still,still.width,still.height,edge);vm=null;vmK='';
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q||.92));
+  await saveToAlbum(b);
+  $('busy').style.display='none';goHome();toast('Saved to album M6 Film Cam');
+ }catch(e){$('busy').style.display='none';toast('Save failed: '+(e&&e.message||e))}
+ saving=false;
+}
+async function nativeSave(){
+ if(!plugin('Media'))return false;
+ try{await saveToAlbum(blob);toast('Saved to album M6 Film Cam')}catch(e){toast('Save failed: '+(e&&e.message||e))}
+ return true;
+}
+$('sh').onclick=async()=>{
+ if(await nativeSave())return;
+ try{
+  const f=new File([blob],'film-'+Date.now()+'.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+  else alert('Long-press the photo and choose Save image');
+ }catch(_){}
+};
+const fr=$('frames');
+for(const k in FRAMES){const b=document.createElement('button');b.textContent=FRAMES[k].n;b.onclick=()=>{frame=k;[...fr.children].forEach(c=>c.classList.toggle('on',c===b))};if(k===frame)b.classList.add('on');fr.appendChild(b)}
+const TB=[['looks',lk],['lenses',ln],['lights',ld],['frames',fr]];
+document.querySelectorAll('#tabs button').forEach(b=>{b.onclick=()=>{
+ const t=b.dataset.t,open=b.classList.contains('on');
+ TB.forEach(([k,el])=>el.classList.remove('show'));
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));
+ if(!open){TB.find(x=>x[0]===t)[1].classList.add('show');b.classList.add('on')}
+ $('groups').classList.toggle('show',!open&&t==='looks');
+}});
+const shortL=s=>s.replace('Summicron','Cron').replace('Summilux','Lux').replace('Noctilux','Nocti').replace(' (pre-ASPH)',' old').replace(' (vintage)','').replace(' ASPH','').replace(' f/1','');
+setInterval(()=>TB.forEach(([k,el])=>{const o=[...el.children].find(c=>c.classList.contains('on'));$('t-'+k).textContent=o?(k==='lenses'?shortL(o.textContent):o.textContent):''}),300);
+const stg=$('stage');
+stg.addEventListener('pointerdown',e=>{if(!still)return;showOrig=true;$('cmp').textContent='Original'});
+['pointerup','pointercancel','pointerleave'].forEach(t=>stg.addEventListener(t,()=>{if(showOrig){showOrig=false;$('cmp').textContent='Hold photo to compare'}}));
+stg.addEventListener('contextmenu',e=>e.preventDefault());
+function showMsg(){const m=$('msg');m.style.display='flex';m.textContent='Tap the camera button to take a photo, or open one from Gallery. Then pick a film look and save.'}
+function loadStill(bm,src){still=bm;fromCam=(src==='camera');stillId++;NOFF=(Math.random()*1048576)|0;$('msg').style.display='none';document.body.classList.remove('min');$('hd').textContent='Hide menu';syncUI()}
+function syncUI(){
+ const has=!!still;
+ document.body.classList.toggle('empty',!has);
+ $('shot').innerHTML=has?'Save':'<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8 7l1.5-3h5L16 7"/></svg>';
+ $('shot').setAttribute('aria-label',has?'Save photo':'Take photo');
+ $('flip').style.visibility=has?'visible':'hidden';
+}
+(function(){
+ const C=window.Capacitor;
+ if(!(C&&C.isNativePlatform&&C.isNativePlatform()))return;
+ const ST=(C.Plugins&&C.Plugins.CapacitorShareTarget)||(C.registerPlugin&&C.registerPlugin('CapacitorShareTarget'));
+ if(!ST||!ST.addListener)return;
+ ST.addListener('shareReceived',async ev=>{
+  const f=(ev.files||[]).find(x=>(x.mimeType||'').indexOf('image/')===0||/\.(jpe?g|png|webp)$/i.test(x.name||''));
+  if(!f)return;
+  shareSeen=true;
+  try{
+   const src=f.uri.charAt(0)==='/'?'file://'+f.uri:f.uri;
+   const r=await fetch(C.convertFileSrc(src));
+   const buf=await r.arrayBuffer();
+   const bm=await createImageBitmap(new Blob([buf],{type:f.mimeType||'image/jpeg'}),{imageOrientation:'from-image'});
+   loadStill(bm);
+  }catch(e){alert('Could not open shared photo: '+(e&&e.message||e))}
+ });
+})();
+syncUI();showMsg();loop();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+setTimeout(()=>{if(!shareSeen&&!still&&plugin('Camera')&&plugin('Camera').takePhoto)takePhoto()},900);
+</script></body></html>
