@@ -97,6 +97,7 @@ body.empty .panel>*:not(.row){display:none!important}
 <div id="ov"><img id="out" alt=""><p>Tap Share / Save, then choose Save Image</p><div class="bar"><button id="cl">Close</button><button class="p" id="sh">Share / Save</button></div></div>
 <script>
 const LOOKS={
+ wclean:{n:'Warm Clean',sat:1.1,con:1.06,lift:4,sh:[6,1,-5],hi:[7,3,-5],mono:0,grain:.12,vig:.22},
  none:{n:'Off',raw:1,sat:1,con:1,lift:0,sh:[0,0,0],hi:[0,0,0],mono:0,grain:0,vig:0},
  m6:{n:'M6 Color',sat:.88,con:1.12,lift:8,sh:[-4,3,7],hi:[7,3,-6],mono:0,grain:.5,vig:.35},
  psoft:{n:'Portrait Soft',sat:.94,con:.94,lift:14,sh:[0,2,3],hi:[8,4,-2],mono:0,grain:.35,vig:.22},
@@ -187,7 +188,7 @@ const $=id=>document.getElementById(id);
 const view=$('view'),vctx=view.getContext('2d',{willReadFrequently:true}),vid=document.createElement('video');
 vid.playsInline=true;vid.muted=true;
 const lk=$('looks'),gp=$('groups');
-const GROUPS=[['off','Off',['none']],['portrait','Portrait',['psoft','pwarm','pmatte','portra','pro400h']],['color','Color',['m6','gold','ultramax','superia']],['vivid','Vivid',['ektar','velvia','ektachrome']],['cine','Cine / Lo-fi',['cine','lomo800']],['bw','B&W',['trix','hp5','panf','delta3200']]];
+const GROUPS=[['off','Off',['none']],['portrait','Portrait',['psoft','pwarm','pmatte','portra','pro400h']],['color','Color',['m6','wclean','gold','ultramax','superia']],['vivid','Vivid',['ektar','velvia','ektachrome']],['cine','Cine / Lo-fi',['cine','lomo800']],['bw','B&W',['trix','hp5','panf','delta3200']]];
 const GOF={};GROUPS.forEach(([g,n,ks])=>ks.forEach(k=>{GOF[k]=g}));
 for(const k in LOOKS)if(!GOF[k]){GOF[k]='color';GROUPS.find(x=>x[0]==='color')[2].push(k)}
 let FAV=[],REC=[],curG='';
